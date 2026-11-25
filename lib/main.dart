@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'pages/login_page.dart';
 import 'pages/search_field.dart';
 import 'firebase_options.dart';
+import 'services/notification_service.dart';
 
 // Fungsi utama aplikasi
 void main() async {
@@ -17,6 +18,12 @@ void main() async {
 
 // Hapus sesi login sebelumnya setiap aplikasi dimulai.
   await FirebaseAuth.instance.signOut();
+
+  try {
+    await NotificationService.initialize();
+  } catch (e) {
+    debugPrint('NOTIFICATION INIT ERROR: $e');
+  }
 
   runApp(const MyApp());
 }

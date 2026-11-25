@@ -30,9 +30,10 @@ class DatabaseService {
 
     return openDatabase(
       databasePath,
-      version: 1,
+      version: 3,
+
+      // Membuat seluruh tabel ketika database pertama kali dibuat.
       onCreate: (db, version) async {
-        // Tabel riwayat pencarian.
         await db.execute('''
           CREATE TABLE search_history (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -44,7 +45,6 @@ class DatabaseService {
           )
         ''');
 
-        // Tabel kota favorit.
         await db.execute('''
           CREATE TABLE favorite_cities (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -55,8 +55,32 @@ class DatabaseService {
             UNIQUE(user_id, city_key)
           )
         ''');
+
+        await _createReminderTable(db);
+      },
+
+      // Upgrade database tanpa menghapus data lama.
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 3) {
+          await _createReminderTable(db);
+        }
       },
     );
+  }
+
+  // Membuat tabel pengingat.
+  Future<void> _createReminderTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS weather_reminders (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id TEXT NOT NULL,
+        notification_id INTEGER NOT NULL UNIQUE,
+        title TEXT NOT NULL,
+        body TEXT NOT NULL,
+        scheduled_at INTEGER NOT NULL,
+        created_at INTEGER NOT NULL
+      )
+    ''');
   }
 
   // Normalisasi nama kota agar tidak tersimpan ganda.
@@ -190,5 +214,58 @@ class DatabaseService {
     );
 
     return result.isNotEmpty;
+  }
+
+  // ================= ALARM & SCHEDULER =================
+
+  // Menambahkan pengingat ke SQLite.
+  Future<int> addReminder({
+    required String userId,
+    required int notificationId,
+    required String title,
+    required String body,
+    required DateTime scheduledAt,
+  }) async {
+    final db = await database;
+
+    return db.insert(
+      'weather_reminders',
+      {
+        'user_id': userId,
+        'notification_id': notificationId,
+        'title': title,
+        'body': body,
+        'scheduled_at': scheduledAt.millisecondsSinceEpoch,
+        'created_at': DateTime.now().millisecondsSinceEpoch,
+      },
+    );
+  }
+
+  // Mengambil semua pengingat milik pengguna.
+  Future<List<Map<String, Object?>>> getReminders(
+    String userId,
+  ) async {
+    final db = await database;
+
+    return db.query(
+      'weather_reminders',
+      where: 'user_id = ?',
+      whereArgs: [userId],
+      orderBy: 'scheduled_at ASC',
+    );
+  }
+
+  // Menghapus pengingat berdasarkan ID.
+  Future<void> deleteReminder({
+    required String userId,
+    required int reminderId,
+  }) async {
+    final db = await database;
+
+    await db.delete(
+      'weather_reminders',
+      where: 'id = ? AND user_id = ?',
+      whereArgs: [reminderId, userId],
+    );
   }
 }

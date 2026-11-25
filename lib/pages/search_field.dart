@@ -8,6 +8,7 @@ import 'package:flutter_aplikasi_cuaca/pages/login_page.dart';
 import 'package:flutter_aplikasi_cuaca/main.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:flutter_aplikasi_cuaca/pages/settings_page.dart';
+import 'package:flutter_aplikasi_cuaca/pages/reminder_page.dart';
 
 //======= WIDGET HALAMAN PENCARIAN UTAMA (STATEFUL) =======
 class SearchField extends StatefulWidget {
@@ -68,6 +69,21 @@ class _SearchFieldState extends State<SearchField> {
               );
             },
           ),
+
+// Tombol Alarm & Scheduler.
+          IconButton(
+            icon: const Icon(Icons.alarm),
+            tooltip: 'Alarm & Scheduler',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const ReminderPage(),
+                ),
+              );
+            },
+          ),
+
           // Tombol Logout
           IconButton(
             icon: const Icon(Icons.logout),
