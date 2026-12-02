@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../services/database_service.dart';
 import 'package:flutter_aplikasi_cuaca/main.dart';
+import '../services/background_task_service.dart';
 
 //======= WIDGET HALAMAN HASIL PENCARIAN CUACA (STATEFUL) =======
 class Result extends StatefulWidget {
@@ -236,6 +237,102 @@ class _ResultState extends State<Result> {
           "Cuaca ${widget.city}",
         ),
         actions: [
+          // MENU PEMANTAUAN CUACA
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.cloud_sync),
+            tooltip: 'Pemantauan Cuaca',
+            onSelected: (value) async {
+              try {
+                final data = await weatherData;
+
+                if (!context.mounted) return;
+
+                final monitorCity = (data['name'] ?? widget.city).toString();
+
+                // Ambil akun pengguna yang sedang login.
+                final currentUser = FirebaseAuth.instance.currentUser;
+
+                // Pastikan pengguna sudah login.
+                if (currentUser == null) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Silakan login terlebih dahulu.'),
+                    ),
+                  );
+                  return;
+                }
+
+                // AKTIFKAN PEMANTAUAN
+                if (value == 'start') {
+                  await BackgroundTaskService.scheduleWeatherMonitoring(
+                    monitorCity,
+                    userId: currentUser.uid,
+                  );
+
+                  if (!context.mounted) return;
+
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        'Pemantauan cuaca $monitorCity berhasil diaktifkan.',
+                      ),
+                    ),
+                  );
+                }
+
+                // HENTIKAN PEMANTAUAN
+                else if (value == 'stop') {
+                  await BackgroundTaskService.cancelWeatherMonitoring(
+                    monitorCity,
+                    userId: currentUser.uid,
+                  );
+
+                  if (!context.mounted) return;
+
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        'Pemantauan cuaca $monitorCity dihentikan.',
+                      ),
+                    ),
+                  );
+                }
+              } catch (e) {
+                debugPrint('WEATHER MONITOR ERROR: $e');
+
+                if (!context.mounted) return;
+
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Gagal mengatur pemantauan: $e'),
+                  ),
+                );
+              }
+            },
+            itemBuilder: (context) => const [
+              PopupMenuItem(
+                value: 'start',
+                child: Row(
+                  children: [
+                    Icon(Icons.notifications_active),
+                    SizedBox(width: 10),
+                    Text('Aktifkan Pemantauan'),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 'stop',
+                child: Row(
+                  children: [
+                    Icon(Icons.notifications_off),
+                    SizedBox(width: 10),
+                    Text('Hentikan Pemantauan'),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          // TOMBOL FAVORIT (STREAM BUILDER)
           StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
             stream: FirebaseAuth.instance.currentUser == null
                 ? const Stream<QuerySnapshot<Map<String, dynamic>>>.empty()

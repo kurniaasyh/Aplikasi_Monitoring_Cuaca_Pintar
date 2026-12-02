@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_aplikasi_cuaca/main.dart';
 import 'package:flutter_aplikasi_cuaca/services/notification_service.dart';
+import 'package:flutter_aplikasi_cuaca/services/background_task_service.dart';
+import 'package:flutter_aplikasi_cuaca/pages/monitoring_page.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -171,11 +173,71 @@ class SettingsPage extends StatelessWidget {
                     }
                   },
                 ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.cloud_sync),
+                  title: const Text('Uji Background Task'),
+                  subtitle: const Text(
+                    'Jalankan tugas latar belakang setelah satu menit',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () async {
+                    try {
+                      await BackgroundTaskService.scheduleTestTask();
+
+                      if (!context.mounted) return;
+
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Background Task berhasil dijadwalkan. '
+                            'Tekan Home dan tunggu notifikasi.',
+                          ),
+                        ),
+                      );
+                    } catch (e) {
+                      if (!context.mounted) return;
+
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Gagal menjadwalkan task: $e'),
+                        ),
+                      );
+                    }
+                  },
+                ),
               ],
             ),
           ),
 
           const SizedBox(height: 20),
+
+          const SizedBox(height: 20),
+
+// DAFTAR PEMANTAUAN CUACA
+          Card(
+            child: ListTile(
+              leading: const Icon(
+                Icons.cloud_sync,
+                color: Colors.blue,
+              ),
+              title: const Text(
+                'Daftar Pemantauan Cuaca',
+              ),
+              subtitle: const Text(
+                'Lihat dan hentikan pemantauan kota',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const MonitoringPage(),
+                  ),
+                );
+              },
+            ),
+          ),
 
           // INFORMASI APLIKASI
           const Padding(

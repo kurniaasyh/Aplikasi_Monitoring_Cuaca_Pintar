@@ -1,4 +1,3 @@
-
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
@@ -17,14 +16,28 @@ class NotificationService {
     priority: Priority.high,
   );
 
-  static const NotificationDetails _notificationDetails =
-      NotificationDetails(
+  static const NotificationDetails _notificationDetails = NotificationDetails(
     android: _androidDetails,
   );
 
   // ID unik yang aman untuk ID notifikasi Android.
   static int generateNotificationId() {
     return DateTime.now().microsecondsSinceEpoch.remainder(2147483647);
+  }
+
+  // Notifikasi ketika diperkirakan hujan.
+  static Future<void> showWeatherAlert({
+    required int id,
+    required String city,
+    required int probability,
+  }) async {
+    await _plugin.show(
+      id: id,
+      title: 'Peringatan Cuaca - $city',
+      body: 'Diperkirakan hujan dalam 24 jam ke depan. '
+          'Peluang hujan tertinggi: $probability%.',
+      notificationDetails: _notificationDetails,
+    );
   }
 
   // Inisialisasi plugin dan zona waktu perangkat.
@@ -52,9 +65,8 @@ class NotificationService {
 
   // Meminta izin notifikasi Android.
   static Future<bool?> requestPermission() async {
-    final androidPlugin = _plugin
-        .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>();
+    final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
 
     return androidPlugin?.requestNotificationsPermission();
   }
@@ -65,6 +77,17 @@ class NotificationService {
       id: 1000,
       title: 'Monitoring Cuaca Pintar',
       body: 'Notifikasi berhasil diaktifkan!',
+      notificationDetails: _notificationDetails,
+    );
+  }
+
+// Notifikasi khusus ketika Background Task berhasil berjalan.
+  static Future<void> showBackgroundTaskNotification() async {
+    await _plugin.show(
+      id: 1001,
+      title: 'Background Task Berhasil',
+      body: 'Monitoring Cuaca Pintar berhasil menjalankan '
+          'tugas di latar belakang.',
       notificationDetails: _notificationDetails,
     );
   }
@@ -103,8 +126,7 @@ class NotificationService {
   }
 
   // Mengambil daftar notifikasi yang masih menunggu.
-  static Future<List<PendingNotificationRequest>>
-      getPendingReminders() async {
+  static Future<List<PendingNotificationRequest>> getPendingReminders() async {
     return _plugin.pendingNotificationRequests();
   }
 

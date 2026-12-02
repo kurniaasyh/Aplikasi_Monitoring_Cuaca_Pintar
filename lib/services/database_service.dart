@@ -30,7 +30,7 @@ class DatabaseService {
 
     return openDatabase(
       databasePath,
-      version: 3,
+      version: 4,
 
       // Membuat seluruh tabel ketika database pertama kali dibuat.
       onCreate: (db, version) async {
@@ -57,12 +57,16 @@ class DatabaseService {
         ''');
 
         await _createReminderTable(db);
+        await _createWeatherMonitorTable(db);
       },
 
       // Upgrade database tanpa menghapus data lama.
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 3) {
           await _createReminderTable(db);
+        }
+        if (oldVersion < 4) {
+          await _createWeatherMonitorTable(db);
         }
       },
     );
@@ -81,6 +85,20 @@ class DatabaseService {
         created_at INTEGER NOT NULL
       )
     ''');
+  }
+
+// Membuat tabel kota yang sedang dipantau.
+  Future<void> _createWeatherMonitorTable(Database db) async {
+    await db.execute('''
+    CREATE TABLE IF NOT EXISTS weather_monitors (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id TEXT NOT NULL,
+      city TEXT NOT NULL,
+      city_key TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      UNIQUE(user_id, city_key)
+    )
+  ''');
   }
 
   // Normalisasi nama kota agar tidak tersimpan ganda.
@@ -266,6 +284,58 @@ class DatabaseService {
       'weather_reminders',
       where: 'id = ? AND user_id = ?',
       whereArgs: [reminderId, userId],
+    );
+  }
+  // ================= WEATHER MONITORING =================
+
+// Menambahkan kota ke daftar pemantauan.
+  Future<void> addWeatherMonitor({
+    required String userId,
+    required String city,
+  }) async {
+    final cleanCity = city.trim();
+
+    if (cleanCity.isEmpty) return;
+
+    final db = await database;
+
+    await db.insert(
+      'weather_monitors',
+      {
+        'user_id': userId,
+        'city': cleanCity,
+        'city_key': _normalizeCity(cleanCity),
+        'created_at': DateTime.now().millisecondsSinceEpoch,
+      },
+      conflictAlgorithm: ConflictAlgorithm.ignore,
+    );
+  }
+
+// Mengambil daftar kota yang dipantau pengguna.
+  Future<List<Map<String, Object?>>> getWeatherMonitors(
+    String userId,
+  ) async {
+    final db = await database;
+
+    return db.query(
+      'weather_monitors',
+      where: 'user_id = ?',
+      whereArgs: [userId],
+      orderBy: 'created_at DESC',
+    );
+  }
+
+// Menghapus kota dari daftar pemantauan.
+  Future<void> removeWeatherMonitor({
+    required String userId,
+    required String city,
+  }) async {
+    final db = await database;
+
+    await db.delete(
+      'weather_monitors',
+      where: 'user_id = ? AND city_key = ?',
+      whereArgs: [userId, _normalizeCity(city)],
     );
   }
 }

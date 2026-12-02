@@ -6,6 +6,7 @@ import 'pages/login_page.dart';
 import 'pages/search_field.dart';
 import 'firebase_options.dart';
 import 'services/notification_service.dart';
+import 'services/background_task_service.dart';
 
 // Fungsi utama aplikasi
 void main() async {
@@ -16,13 +17,18 @@ void main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
-// Hapus sesi login sebelumnya setiap aplikasi dimulai.
-  await FirebaseAuth.instance.signOut();
-
   try {
     await NotificationService.initialize();
   } catch (e) {
     debugPrint('NOTIFICATION INIT ERROR: $e');
+  }
+
+  // Inisialisasi WorkManager.
+  try {
+    await BackgroundTaskService.initialize();
+    debugPrint('WORKMANAGER BERHASIL DIINISIALISASI');
+  } catch (e) {
+    debugPrint('WORKMANAGER INIT ERROR: $e');
   }
 
   runApp(const MyApp());
